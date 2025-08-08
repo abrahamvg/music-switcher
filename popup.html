@@ -3,11 +3,64 @@
 <head>
   <title>Audio Tabs</title>
   <style>
-    body { font-family: sans-serif; padding: 10px; }
-    button { margin-left: 10px; }
+    body { 
+      font-family: sans-serif; 
+      padding: 10px; 
+      width: 350px; 
+    }
+    button { 
+      margin-left: 10px; 
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+    .background-section {
+      border: 1px solid #ccc;
+      padding: 15px;
+      margin-bottom: 15px;
+      border-radius: 5px;
+      background-color: #f9f9f9;
+    }
+    .input-group {
+      display: flex;
+      margin-bottom: 10px;
+      gap: 5px;
+    }
+    #youtubeUrl {
+      flex: 1;
+      padding: 5px;
+      border: 1px solid #ccc;
+      border-radius: 3px;
+    }
+    .control-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .status {
+      margin-top: 10px;
+      font-style: italic;
+      color: #666;
+    }
+    h3 {
+      margin-top: 0;
+    }
   </style>
 </head>
 <body>
+  <div class="background-section">
+    <h3>Background Video Player</h3>
+    <div class="input-group">
+      <input type="text" id="youtubeUrl" placeholder="Enter YouTube URL..." />
+      <button id="loadVideoBtn">Load</button>
+    </div>
+    <div class="control-buttons">
+      <button id="playBtn">Play</button>
+      <button id="pauseBtn">Pause</button>
+      <button id="stopBtn">Stop</button>
+    </div>
+    <div id="videoStatus" class="status">No video loaded</div>
+  </div>
+  
   <h3>Audio Playing Tabs</h3>
   <ul id="tabsList"></ul>
   <script src="popup.js"></script>

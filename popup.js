@@ -32,8 +32,137 @@ function refreshList(tabs) {
 
 function fetchAudioTabs() {
   chrome.runtime.sendMessage({ type: "GET_PLAYING_TABS" }, (tabs) => {
-    refreshList(tabs);
+    if (chrome.runtime.lastError) {
+      console.error("Runtime error:", chrome.runtime.lastError);
+      refreshList([]);
+      return;
+    }
+    
+    if (tabs) {
+      refreshList(tabs);
+    } else {
+      refreshList([]);
+    }
   });
 }
 
-document.addEventListener("DOMContentLoaded", fetchAudioTabs);
+function updateVideoStatus() {
+  chrome.runtime.sendMessage({ type: "GET_VIDEO_STATUS" }, (response) => {
+    const statusElement = document.getElementById("videoStatus");
+    
+    // Check for chrome.runtime.lastError
+    if (chrome.runtime.lastError) {
+      console.error("Runtime error:", chrome.runtime.lastError);
+      statusElement.textContent = "Error connecting to background";
+      return;
+    }
+    
+    // Check if response is valid
+    if (!response) {
+      console.error("No response received");
+      statusElement.textContent = "No response from background";
+      return;
+    }
+    
+    // Update status based on response
+    if (response.loaded) {
+      statusElement.textContent = `${response.state} - ${response.title || 'Unknown video'}`;
+    } else {
+      statusElement.textContent = "No video loaded";
+    }
+  });
+}
+
+function extractVideoId(url) {
+  const regex = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/;
+  const match = url.match(regex);
+  return match ? match[1] : null;
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  fetchAudioTabs();
+  updateVideoStatus();
+
+  // Background video controls
+  document.getElementById("loadVideoBtn").addEventListener("click", () => {
+    const url = document.getElementById("youtubeUrl").value.trim();
+    if (!url) {
+      alert("Please enter a YouTube URL");
+      return;
+    }
+
+    const videoId = extractVideoId(url);
+    if (!videoId) {
+      alert("Please enter a valid YouTube URL");
+      return;
+    }
+
+    chrome.runtime.sendMessage({
+      type: "LOAD_VIDEO",
+      videoId: videoId,
+      url: url
+    }, (response) => {
+      if (chrome.runtime.lastError) {
+        console.error("Runtime error:", chrome.runtime.lastError);
+        alert("Error loading video: " + chrome.runtime.lastError.message);
+        return;
+      }
+      
+      if (response && response.success) {
+        updateVideoStatus();
+      } else {
+        alert("Failed to load video: " + (response ? response.error : "Unknown error"));
+      }
+    });
+  });
+
+  document.getElementById("playBtn").addEventListener("click", () => {
+    chrome.runtime.sendMessage({ type: "PLAY_VIDEO" }, (response) => {
+      if (chrome.runtime.lastError) {
+        console.error("Runtime error:", chrome.runtime.lastError);
+        return;
+      }
+      
+      if (response && !response.success) {
+        alert("Failed to play video: " + (response.error || "Unknown error"));
+      }
+      updateVideoStatus();
+    });
+  });
+
+  document.getElementById("pauseBtn").addEventListener("click", () => {
+    chrome.runtime.sendMessage({ type: "PAUSE_VIDEO" }, (response) => {
+      if (chrome.runtime.lastError) {
+        console.error("Runtime error:", chrome.runtime.lastError);
+        return;
+      }
+      
+      if (response && !response.success) {
+        alert("Failed to pause video: " + (response.error || "Unknown error"));
+      }
+      updateVideoStatus();
+    });
+  });
+
+  document.getElementById("stopBtn").addEventListener("click", () => {
+    chrome.runtime.sendMessage({ type: "STOP_VIDEO" }, (response) => {
+      if (chrome.runtime.lastError) {
+        console.error("Runtime error:", chrome.runtime.lastError);
+        return;
+      }
+      
+      if (response && !response.success) {
+        alert("Failed to stop video: " + (response.error || "Unknown error"));
+      } else {
+        document.getElementById("youtubeUrl").value = "";
+      }
+      updateVideoStatus();
+    });
+  });
+
+  // Refresh tabs list and video status periodically
+  setInterval(() => {
+    fetchAudioTabs();
+    updateVideoStatus();
+  }, 1000);
+});
