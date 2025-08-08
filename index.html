@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cross-Tab Audio Controller</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .status-indicator {
+            transition: all 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center min-h-screen">
+
+    <div class="bg-gray-800 p-8 rounded-2xl shadow-2xl w-full max-w-md text-center border border-gray-700">
+        <h1 class="text-3xl font-bold mb-2 text-cyan-400">Audio Sync Demo</h1>
+        <p class="text-gray-400 mb-6">Play audio here, and it will pause in other tabs.</p>
+
+        <!-- Audio Player -->
+        <div class="my-6">
+            <audio id="audioPlayer" controls class="w-full rounded-lg"
+                   src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
+                   onerror="handleAudioError()">
+                Your browser does not support the audio element.
+            </audio>
+        </div>
+
+        <!-- Status Indicator -->
+        <div class="bg-gray-700 p-4 rounded-lg">
+            <h2 class="text-lg font-semibold mb-2">Tab Status</h2>
+            <div id="statusIndicator" class="status-indicator text-lg font-medium p-3 rounded-md bg-gray-600 text-gray-300">
+                Waiting for action...
+            </div>
+            <p class="text-xs text-gray-500 mt-3">Tab ID: <span id="tabIdDisplay" class="font-mono"></span></p>
+        </div>
+
+        <div class="mt-6 text-xs text-gray-500">
+            <p><strong>How to test:</strong></p>
+            <p>1. Save this file as `audio_test.html`.</p>
+            <p>2. Open the file in two different browser tabs.</p>
+            <p>3. You can even open one in a normal window and one in an incognito window.</p>
+            <p>4. Press play in one tab and watch the other one pause!</p>
+        </div>
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const audioPlayer = document.getElementById('audioPlayer');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const tabIdDisplay = document.getElementById('tabIdDisplay');
+
+        // --- Core Logic ---
+
+        // 1. Generate a unique ID for this tab.
+        // This helps us identify which tab is sending a message.
+        const tabId = `tab_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        tabIdDisplay.textContent = tabId;
+
+        // 2. Create a Broadcast Channel.
+        // All tabs/windows on the same origin that create a channel with the same name
+        // can communicate with each other.
+        const channel = new BroadcastChannel('audio_sync_channel');
+
+        // 3. Listen for messages from other tabs.
+        channel.onmessage = (event) => {
+            const { type, senderId } = event.data;
+
+            // Ensure the message is from a DIFFERENT tab.
+            if (senderId === tabId) {
+                return;
+            }
+
+            console.log(`Received '${type}' message from another tab.`);
+
+            // If another tab starts playing, this tab should pause its audio.
+            if (type === 'PLAYING' && !audioPlayer.paused) {
+                console.log('Another tab started playing. Pausing my audio.');
+                audioPlayer.pause();
+                updateStatus('Paused by another tab', 'bg-yellow-800', 'text-yellow-200');
+            }
+        };
+
+        // 4. Add event listeners to our audio player.
+        audioPlayer.onplay = () => {
+            console.log('My audio is playing. Broadcasting message.');
+            // When this tab's audio starts playing, tell all other tabs.
+            channel.postMessage({
+                type: 'PLAYING',
+                senderId: tabId
+            });
+            updateStatus('Playing', 'bg-green-800', 'text-green-200');
+        };
+
+        audioPlayer.onpause = () => {
+            console.log('My audio is paused.');
+            // Check if the pause was triggered by user action or by code.
+            // We only update the status if it wasn't paused by another tab.
+            if (!statusIndicator.textContent.includes('Paused by another tab')) {
+                 updateStatus('Paused', 'bg-red-800', 'text-red-200');
+            }
+        };
+
+        // --- UI Helper Functions ---
+
+        function updateStatus(message, bgColor, textColor) {
+            statusIndicator.textContent = message;
+            statusIndicator.className = `status-indicator text-lg font-medium p-3 rounded-md ${bgColor} ${textColor}`;
+        }
+
+        function handleAudioError() {
+            // In case the example audio link breaks, provide a fallback message.
+            const playerContainer = audioPlayer.parentElement;
+            playerContainer.innerHTML = `<div class="bg-red-900 border border-red-700 text-red-200 px-4 py-3 rounded-lg" role="alert">
+                <strong class="font-bold">Audio Error:</strong>
+                <span class="block sm:inline">Could not load the sample audio file. The core logic will still work if you replace the 'src' with a valid audio link.</span>
+            </div>`;
+        }
+
+        // --- Initial Status ---
+        updateStatus('Ready', 'bg-gray-600', 'text-gray-300');
+
+    </script>
+
+</body>
+</html>
