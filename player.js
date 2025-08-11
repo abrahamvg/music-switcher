@@ -18,27 +18,32 @@ function createPlayer(videoId) {
     iframe.id = 'youtube-player';
     iframe.width = '100%';
     iframe.height = '100%';
-    iframe.frameBorder = '0';
     iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
     iframe.allowFullscreen = true;
     
-    // Load with autoplay=0 initially, enablejsapi=1 for postMessage control
-    iframe.src = `https://www.youtube.com/embed/${videoId}?enablejsapi=1&autoplay=0&controls=0&disablekb=1&fs=0&iv_load_policy=3&modestbranding=1&rel=0&showinfo=0&loop=1&playlist=${videoId}&origin=${window.location.origin}`;
+    // Set to priority loading and reduce buffering to improve responsiveness
+    iframe.loading = 'eager';
+
+    // Load with enablejsapi=1 for postMessage control, reduced player features for better performance
+    iframe.src = `https://www.youtube.com/embed/${videoId}?enablejsapi=1&autoplay=0&controls=0&disablekb=1&fs=0&iv_load_policy=3&modestbranding=1&rel=0&showinfo=0&loop=1&playlist=${videoId}&origin=${window.location.origin}&mute=0&playsinline=1&vq=small`;
     
     const playerContainer = document.getElementById('player');
     playerContainer.innerHTML = '';
     playerContainer.appendChild(iframe);
+    
+    // Preload the iframe immediately
+    iframe.style.pointerEvents = 'none'; // Disable interactions to prevent issues
     
     // Listen for iframe load
     iframe.onload = () => {
         console.log('Iframe loaded');
         // Wait a bit for YouTube player to initialize
         setTimeout(() => {
-            playerReady = true;
-            chrome.runtime.sendMessage({
-                type: 'PLAYER_READY',
-                videoId: currentVideoId
-            });
+        playerReady = true;
+        chrome.runtime.sendMessage({
+            type: 'PLAYER_READY',
+            videoId: currentVideoId
+        });
         }, 2000);
     };
 }
@@ -146,7 +151,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         case 'PLAY_VIDEO':
             if (playerReady) {
                 playVideo();
-                sendResponse({ success: true });
+            sendResponse({ success: true });
             } else {
                 sendResponse({ success: false, error: 'Player not ready' });
             }
@@ -155,7 +160,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         case 'PAUSE_VIDEO':
             if (playerReady) {
                 pauseVideo();
-                sendResponse({ success: true });
+            sendResponse({ success: true });
             } else {
                 sendResponse({ success: false, error: 'Player not ready' });
             }
@@ -184,13 +189,5 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 window.addEventListener('load', () => {
     chrome.runtime.sendMessage({
         type: 'PLAYER_PAGE_LOADED'
-    });
-    
-    // Force the page to stay active even in background
-    document.addEventListener('visibilitychange', () => {
-        if (document.hidden && iframe && isPlaying) {
-            // Keep playing even when tab is hidden
-            console.log('Tab hidden but keeping video playing');
-        }
     });
 });

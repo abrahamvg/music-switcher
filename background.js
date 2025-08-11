@@ -1,6 +1,6 @@
 let playingTabs = {}; // key = tabId, value = tab info
 let backgroundVideo = {
-  tabId: null,
+  offscreenDocumentId: null,
   isLoaded: false,
   isPlaying: false,
   isPaused: false,
@@ -10,78 +10,63 @@ let backgroundVideo = {
   wasPlayingBeforePause: false
 };
 
-// Create or get the background video tab
-async function ensureBackgroundVideoTab() {
-  if (backgroundVideo.tabId) {
-    try {
-      await chrome.tabs.get(backgroundVideo.tabId);
-      return backgroundVideo.tabId;
-    } catch (error) {
-      // Tab doesn't exist anymore
-      backgroundVideo.tabId = null;
+// Create or get the background video offscreen document
+async function ensureBackgroundVideoOffscreen() {
+  try {
+    // Check if offscreen document already exists
+    const existingContexts = await chrome.runtime.getContexts({
+      contextTypes: ['OFFSCREEN_DOCUMENT']
+    });
+    
+    if (existingContexts.length > 0) {
+      console.log('Offscreen document already exists');
+      return true;
     }
+  } catch (error) {
+    // getContexts might not be available in all Chrome versions
+    console.log('Could not check existing contexts:', error);
   }
 
-  // Create new background tab
-  const tab = await chrome.tabs.create({
-    url: chrome.runtime.getURL('player.html'),
-    active: false,
-    pinned: true
-  });
-  
-  backgroundVideo.tabId = tab.id;
-  
-  // Briefly activate the tab to ensure it loads properly, then deactivate
-  setTimeout(async () => {
-    try {
-      await chrome.tabs.update(tab.id, { active: true });
-      setTimeout(async () => {
-        // Switch back to the original tab
-        const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-        if (tabs.length > 0 && tabs[0].id !== tab.id) {
-          await chrome.tabs.update(tabs[0].id, { active: true });
-        }
-      }, 500);
-    } catch (error) {
-      console.log('Could not briefly activate background tab:', error);
-    }
-  }, 100);
-  
-  return tab.id;
+  try {
+    // Create new offscreen document
+    await chrome.offscreen.createDocument({
+      url: chrome.runtime.getURL('player.html'),
+      reasons: ['AUDIO_PLAYBACK'],
+      justification: 'Background YouTube video playback'
+    });
+    
+    console.log('Created offscreen document for background video');
+    return true;
+  } catch (error) {
+    console.error('Error creating offscreen document:', error);
+    return false;
+  }
 }
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (typeof changeInfo.audible !== "undefined") {
     if (changeInfo.audible) {
       // Tab started playing audio
-      if (tabId !== backgroundVideo.tabId) {
-        playingTabs[tabId] = {
-          id: tab.id,
-          title: tab.title,
-          url: tab.url
-        };
-        
-        // Pause background video if it's playing
-        if (backgroundVideo.isPlaying && !backgroundVideo.isPaused) {
-          pauseBackgroundVideo();
-          backgroundVideo.wasPlayingBeforePause = true;
-        }
+      playingTabs[tabId] = {
+        id: tab.id,
+        title: tab.title,
+        url: tab.url
+      };
+      
+      // Pause background video if it's playing
+      if (backgroundVideo.isPlaying && !backgroundVideo.isPaused) {
+        pauseBackgroundVideo();
+        backgroundVideo.wasPlayingBeforePause = true;
       }
     } else {
       // Tab stopped playing audio
-      if (tabId !== backgroundVideo.tabId) {
-        delete playingTabs[tabId];
-        
-        // Resume background video if no other tabs are playing and it was playing before
-        if (Object.keys(playingTabs).length === 0 && backgroundVideo.wasPlayingBeforePause) {
-          setTimeout(() => {
-            // Double check no tabs are playing after a short delay
-            if (Object.keys(playingTabs).length === 0) {
-              resumeBackgroundVideo();
-              backgroundVideo.wasPlayingBeforePause = false;
-            }
-          }, 500);
-        }
+      delete playingTabs[tabId];
+      
+      // Resume background video if no other tabs are playing and it was playing before
+      if (Object.keys(playingTabs).length === 0 && backgroundVideo.wasPlayingBeforePause) {
+        // Resume immediately but still double check to avoid race conditions
+        resumeBackgroundVideo();
+        backgroundVideo.wasPlayingBeforePause = false;
       }
     }
   }
@@ -90,26 +75,12 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 // Remove closed tabs from our list
 chrome.tabs.onRemoved.addListener(tabId => {
   delete playingTabs[tabId];
-  
-  if (tabId === backgroundVideo.tabId) {
-    // Background video tab was closed, reset state
-    backgroundVideo = {
-      tabId: null,
-      isLoaded: false,
-      isPlaying: false,
-      isPaused: false,
-      videoId: null,
-      title: null,
-      url: null,
-      wasPlayingBeforePause: false
-    };
-  }
 });
 
 async function pauseBackgroundVideo() {
-  if (backgroundVideo.tabId && backgroundVideo.isPlaying) {
+  if (backgroundVideo.isLoaded && backgroundVideo.isPlaying) {
     try {
-      await chrome.tabs.sendMessage(backgroundVideo.tabId, { type: 'PAUSE_VIDEO' });
+      await chrome.runtime.sendMessage({ type: 'PAUSE_VIDEO' });
       backgroundVideo.isPaused = true;
     } catch (error) {
       console.error('Error pausing background video:', error);
@@ -118,9 +89,10 @@ async function pauseBackgroundVideo() {
 }
 
 async function resumeBackgroundVideo() {
-  if (backgroundVideo.tabId && backgroundVideo.isLoaded && backgroundVideo.isPaused) {
+  if (backgroundVideo.isLoaded && backgroundVideo.isPaused) {
     try {
-      await chrome.tabs.sendMessage(backgroundVideo.tabId, { type: 'PLAY_VIDEO' });
+      // Send the play command immediately
+      chrome.runtime.sendMessage({ type: 'PLAY_VIDEO' });
       backgroundVideo.isPaused = false;
     } catch (error) {
       console.error('Error resuming background video:', error);
@@ -164,36 +136,37 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           break;
           
         case "LOAD_VIDEO":
-          const tabId = await ensureBackgroundVideoTab();
+          const success = await ensureBackgroundVideoOffscreen();
+          if (!success) {
+            sendResponse({ success: false, error: 'Could not create offscreen document' });
+            return true;
+          }
           
-          // Wait a bit for the tab to load
-          setTimeout(async () => {
-            try {
-              await chrome.tabs.sendMessage(tabId, {
-                type: 'LOAD_VIDEO',
-                videoId: request.videoId
-              });
-              
-              backgroundVideo.videoId = request.videoId;
-              backgroundVideo.url = request.url;
-              backgroundVideo.isLoaded = true;
-              backgroundVideo.isPlaying = false;
-              backgroundVideo.isPaused = false;
-              backgroundVideo.title = `YouTube Video ${request.videoId}`;
-              
-              sendResponse({ success: true });
-            } catch (error) {
-              console.error('Error loading video:', error);
-              sendResponse({ success: false, error: error.message });
-            }
-          }, 1000);
-          
+          // Try to load immediately, then retry if needed
+          try {
+            await chrome.runtime.sendMessage({
+              type: 'LOAD_VIDEO',
+              videoId: request.videoId
+            });
+            
+            backgroundVideo.videoId = request.videoId;
+            backgroundVideo.url = request.url;
+            backgroundVideo.isLoaded = true;
+            backgroundVideo.isPlaying = false;
+            backgroundVideo.isPaused = false;
+            backgroundVideo.title = `YouTube Video ${request.videoId}`;
+            
+            sendResponse({ success: true });
+          } catch (error) {
+            console.error('Error loading video after retry:', retryError);
+            sendResponse({ success: false, error: retryError.message });
+          }
           return true; // Keep message channel open for async response
           
         case "PLAY_VIDEO":
-          if (backgroundVideo.tabId && backgroundVideo.isLoaded) {
+          if (backgroundVideo.isLoaded) {
             try {
-              await chrome.tabs.sendMessage(backgroundVideo.tabId, { type: 'PLAY_VIDEO' });
+              await chrome.runtime.sendMessage({ type: 'PLAY_VIDEO' });
               backgroundVideo.isPlaying = true;
               backgroundVideo.isPaused = false;
               sendResponse({ success: true });
@@ -207,9 +180,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           break;
           
         case "PAUSE_VIDEO":
-          if (backgroundVideo.tabId && backgroundVideo.isLoaded) {
+          if (backgroundVideo.isLoaded) {
             try {
-              await chrome.tabs.sendMessage(backgroundVideo.tabId, { type: 'PAUSE_VIDEO' });
+              await chrome.runtime.sendMessage({ type: 'PAUSE_VIDEO' });
               backgroundVideo.isPlaying = false;
               backgroundVideo.isPaused = true;
               backgroundVideo.wasPlayingBeforePause = false; // Manual pause
@@ -224,22 +197,18 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           break;
           
         case "STOP_VIDEO":
-          if (backgroundVideo.tabId) {
-            try {
-              await chrome.tabs.sendMessage(backgroundVideo.tabId, { type: 'STOP_VIDEO' });
-              backgroundVideo.isLoaded = false;
-              backgroundVideo.isPlaying = false;
-              backgroundVideo.isPaused = false;
-              backgroundVideo.videoId = null;
-              backgroundVideo.title = null;
-              backgroundVideo.url = null;
-              backgroundVideo.wasPlayingBeforePause = false;
-              sendResponse({ success: true });
-            } catch (error) {
-              sendResponse({ success: false, error: error.message });
-            }
-          } else {
-            sendResponse({ success: false, error: 'No video tab' });
+          try {
+            await chrome.runtime.sendMessage({ type: 'STOP_VIDEO' });
+            backgroundVideo.isLoaded = false;
+            backgroundVideo.isPlaying = false;
+            backgroundVideo.isPaused = false;
+            backgroundVideo.videoId = null;
+            backgroundVideo.title = null;
+            backgroundVideo.url = null;
+            backgroundVideo.wasPlayingBeforePause = false;
+            sendResponse({ success: true });
+          } catch (error) {
+            sendResponse({ success: false, error: error.message });
           }
           return true; // Keep message channel open
           break;

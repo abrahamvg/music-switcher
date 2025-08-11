@@ -8,7 +8,8 @@
     "activeTab",
     "storage",
     "background",
-    "scripting"
+    "scripting",
+    "offscreen"
   ],
   "host_permissions": [
     "<all_urls>"
