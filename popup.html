@@ -39,37 +39,50 @@
     .thumbnail-container {
       margin: 15px auto;
       width: 120px;
-      height: 120px;
+      height: 60px;
       position: relative;
       display: flex;
-      align-items: center;
+      align-items: flex-end;
       justify-content: center;
     }
     .thumbnail-disc {
-      width: 100%;
-      height: 100%;
+      width: 120px;
+      height: 60px;
+      position: relative;
+      overflow: hidden;
+      background: radial-gradient(ellipse at center, #2a2a2a 0%, #1a1a1a 100%);
+      border-radius: 120px 120px 0 0;
+      border-bottom: none;
+    }
+    .thumbnail-image {
+      width: 120px;
+      height: 120px;
       border-radius: 50%;
       background-size: cover;
       background-position: center;
-      box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
-      transition: transform 0.5s ease;
-      border: 5px solid #333;
-      position: relative;
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: center center;
     }
     .thumbnail-disc::after {
       content: '';
       position: absolute;
-      top: 50%;
+      bottom: -3px;
       left: 50%;
       width: 15px;
       height: 15px;
-      background: #fff;
+      background: #4a4a4a;
       border-radius: 50%;
-      transform: translate(-50%, -50%);
+      transform: translateX(-50%);
       border: 3px solid #333;
+      z-index: 10;
     }
     .rotate {
       animation: spin 10s linear infinite;
+    }
+    .paused {
+      animation-play-state: paused;
     }
     @keyframes spin {
       0% { transform: rotate(0deg); }
@@ -87,7 +100,9 @@
     </div>
     
     <div class="thumbnail-container">
-      <div id="thumbnailDisc" class="thumbnail-disc"></div>
+      <div id="thumbnailDisc" class="thumbnail-disc">
+        <div id="thumbnailImage" class="thumbnail-image"></div>
+      </div>
     </div>
     
     <div class="button-group">

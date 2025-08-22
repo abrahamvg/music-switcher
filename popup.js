@@ -49,7 +49,7 @@ function fetchAudioTabs() {
 function updateVideoStatus() {
   chrome.runtime.sendMessage({ type: "GET_VIDEO_STATUS" }, (response) => {
     const statusElement = document.getElementById("videoStatus");
-    const thumbnailDisc = document.getElementById("thumbnailDisc");
+    const thumbnailImage = document.getElementById("thumbnailImage");
     const playBtn = document.getElementById("playBtn");
     const pauseBtn = document.getElementById("pauseBtn");
     const stopBtn = document.getElementById("stopBtn");
@@ -102,19 +102,25 @@ function updateVideoStatus() {
 
       // Set thumbnail image
       if (response.videoId) {
-        thumbnailDisc.style.backgroundImage = `url(https://img.youtube.com/vi/${response.videoId}/0.jpg)`;
+        thumbnailImage.style.backgroundImage = `url(https://img.youtube.com/vi/${response.videoId}/0.jpg)`;
 
-        // Add rotation if playing
+        // Always add rotation class when video is loaded, but control play state
+        if (!thumbnailImage.classList.contains("rotate")) {
+          thumbnailImage.classList.add("rotate");
+        }
+        
+        // Control animation play state based on playing status
         if (response.playing) {
-          thumbnailDisc.classList.add("rotate");
+          thumbnailImage.classList.remove("paused");
         } else {
-          thumbnailDisc.classList.remove("rotate");
+          thumbnailImage.classList.add("paused");
         }
       }
     } else {
       statusElement.textContent = "No video loaded";
-      thumbnailDisc.style.backgroundImage = "none";
-      thumbnailDisc.classList.remove("rotate");
+      thumbnailImage.style.backgroundImage = "none";
+      thumbnailImage.classList.remove("rotate");
+      thumbnailImage.classList.remove("paused");
     }
   });
 }
