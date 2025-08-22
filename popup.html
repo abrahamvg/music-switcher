@@ -13,6 +13,10 @@
       padding: 5px 10px;
       cursor: pointer;
     }
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
     .background-section {
       border: 1px solid #ccc;
       padding: 15px;
@@ -36,6 +40,12 @@
       gap: 10px;
       margin-top: 10px;
     }
+    .seek-buttons {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+      justify-content: center;
+    }
     .status {
       margin-top: 10px;
       font-style: italic;
@@ -43,6 +53,45 @@
     }
     h3 {
       margin-top: 0;
+    }
+    .thumbnail-container {
+      margin: 15px auto;
+      width: 120px;
+      height: 120px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .thumbnail-disc {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background-size: cover;
+      background-position: center;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+      transition: transform 0.5s ease;
+      border: 5px solid #333;
+      position: relative;
+    }
+    .thumbnail-disc::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 15px;
+      height: 15px;
+      background: #fff;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      border: 3px solid #333;
+    }
+    .rotate {
+      animation: spin 10s linear infinite;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
     }
   </style>
 </head>
@@ -53,11 +102,22 @@
       <input type="text" id="youtubeUrl" placeholder="Enter YouTube URL..." />
       <button id="loadVideoBtn">Load</button>
     </div>
-    <div class="control-buttons">
-      <button id="playBtn">Play</button>
-      <button id="pauseBtn">Pause</button>
-      <button id="stopBtn">Stop</button>
+    
+    <div class="thumbnail-container">
+      <div id="thumbnailDisc" class="thumbnail-disc"></div>
     </div>
+    
+    <div class="control-buttons">
+      <button id="playBtn" disabled>Play</button>
+      <button id="pauseBtn" disabled>Pause</button>
+      <button id="stopBtn" disabled>Stop</button>
+    </div>
+    
+    <div class="seek-buttons">
+      <button id="seekBackBtn" disabled>-10s</button>
+      <button id="seekForwardBtn" disabled>+10s</button>
+    </div>
+    
     <div id="videoStatus" class="status">No video loaded</div>
   </div>
   

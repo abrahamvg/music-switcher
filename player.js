@@ -4,6 +4,7 @@ let currentVideoId = null;
 let shouldLoop = true;
 let iframe;
 let playerReady = false;
+let currentTime = 0; // Variable to store current time (needed for seeking)
 
 function createPlayer(videoId) {
     if (iframe) {
@@ -100,12 +101,63 @@ function seekToBeginning() {
     }
 }
 
+function seekForward() {
+    if (iframe && playerReady) {
+        console.log(`Attempting to seek forward from current time: ${currentTime}s`);
+        
+        // First try to get the most current time, then seek
+        iframe.contentWindow.postMessage('{"event":"command","func":"getCurrentTime","args":""}', '*');
+        
+        // Give more time for the response and use a more reliable approach
+        setTimeout(() => {
+            // Seek 10 seconds forward from the stored current time
+            const newTime = Math.max(0, currentTime + 10);
+            console.log(`Seeking forward from ${currentTime}s to ${newTime}s`);
+            iframe.contentWindow.postMessage(`{"event":"command","func":"seekTo","args":[${newTime}, true]}`, '*');
+            
+            // Update our local current time immediately for responsiveness
+            currentTime = newTime;
+        }, 100);
+    } else {
+        console.error('Cannot seek forward: iframe or playerReady not available', { iframe: !!iframe, playerReady });
+    }
+}
+
+function seekBackward() {
+    if (iframe && playerReady) {
+        console.log(`Attempting to seek backward from current time: ${currentTime}s`);
+        
+        // First try to get the most current time, then seek
+        iframe.contentWindow.postMessage('{"event":"command","func":"getCurrentTime","args":""}', '*');
+        
+        // Give more time for the response and use a more reliable approach
+        setTimeout(() => {
+            // Seek 10 seconds backward, but not below 0
+            const newTime = Math.max(0, currentTime - 10);
+            console.log(`Seeking backward from ${currentTime}s to ${newTime}s`);
+            iframe.contentWindow.postMessage(`{"event":"command","func":"seekTo","args":[${newTime}, true]}`, '*');
+            
+            // Update our local current time immediately for responsiveness
+            currentTime = newTime;
+        }, 100);
+    } else {
+        console.error('Cannot seek backward: iframe or playerReady not available', { iframe: !!iframe, playerReady });
+    }
+}
+
 // Listen for messages from the YouTube iframe
 window.addEventListener('message', (event) => {
     if (event.origin !== 'https://www.youtube.com') return;
     
     try {
         const data = JSON.parse(event.data);
+        
+        // Store current time when available
+        if (data.event === 'infoDelivery' && data.info && typeof data.info.currentTime !== 'undefined') {
+            currentTime = data.info.currentTime;
+            console.log('Current time updated:', currentTime);
+        }
+        
         if (data.event === 'video-progress') {
             // Video is playing, update state
             isPlaying = true;
@@ -181,6 +233,24 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
                 currentVideoId: currentVideoId,
                 playerReady: playerReady
             });
+            break;
+            
+        case 'SEEK_FORWARD':
+            if (playerReady) {
+                seekForward();
+                sendResponse({ success: true });
+            } else {
+                sendResponse({ success: false, error: 'Player not ready' });
+            }
+            break;
+            
+        case 'SEEK_BACKWARD':
+            if (playerReady) {
+                seekBackward();
+                sendResponse({ success: true });
+            } else {
+                sendResponse({ success: false, error: 'Player not ready' });
+            }
             break;
     }
 });

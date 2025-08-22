@@ -213,6 +213,34 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           return true; // Keep message channel open
           break;
           
+        case "SEEK_FORWARD":
+          if (backgroundVideo.isLoaded) {
+            try {
+              await chrome.runtime.sendMessage({ type: 'SEEK_FORWARD' });
+              sendResponse({ success: true });
+            } catch (error) {
+              sendResponse({ success: false, error: error.message });
+            }
+          } else {
+            sendResponse({ success: false, error: 'Video not loaded' });
+          }
+          return true; // Keep message channel open
+          break;
+          
+        case "SEEK_BACKWARD":
+          if (backgroundVideo.isLoaded) {
+            try {
+              await chrome.runtime.sendMessage({ type: 'SEEK_BACKWARD' });
+              sendResponse({ success: true });
+            } catch (error) {
+              sendResponse({ success: false, error: error.message });
+            }
+          } else {
+            sendResponse({ success: false, error: 'Video not loaded' });
+          }
+          return true; // Keep message channel open
+          break;
+          
         case "PLAYER_READY":
           backgroundVideo.isLoaded = true;
           console.log('Background video player ready');

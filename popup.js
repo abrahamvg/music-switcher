@@ -49,6 +49,12 @@ function fetchAudioTabs() {
 function updateVideoStatus() {
   chrome.runtime.sendMessage({ type: "GET_VIDEO_STATUS" }, (response) => {
     const statusElement = document.getElementById("videoStatus");
+    const thumbnailDisc = document.getElementById("thumbnailDisc");
+    const playBtn = document.getElementById("playBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const seekBackBtn = document.getElementById("seekBackBtn");
+    const seekForwardBtn = document.getElementById("seekForwardBtn");
     
     // Check for chrome.runtime.lastError
     if (chrome.runtime.lastError) {
@@ -64,11 +70,32 @@ function updateVideoStatus() {
       return;
     }
     
+    // Update control buttons state
+    playBtn.disabled = !response.loaded;
+    pauseBtn.disabled = !response.loaded;
+    stopBtn.disabled = !response.loaded;
+    seekBackBtn.disabled = !response.loaded;
+    seekForwardBtn.disabled = !response.loaded;
+    
     // Update status based on response
     if (response.loaded) {
       statusElement.textContent = `${response.state} - ${response.title || 'Unknown video'}`;
+      
+      // Set thumbnail image
+      if (response.videoId) {
+        thumbnailDisc.style.backgroundImage = `url(https://img.youtube.com/vi/${response.videoId}/0.jpg)`;
+        
+        // Add rotation if playing
+        if (response.playing) {
+          thumbnailDisc.classList.add('rotate');
+        } else {
+          thumbnailDisc.classList.remove('rotate');
+        }
+      }
     } else {
       statusElement.textContent = "No video loaded";
+      thumbnailDisc.style.backgroundImage = 'none';
+      thumbnailDisc.classList.remove('rotate');
     }
   });
 }
@@ -157,6 +184,33 @@ document.addEventListener("DOMContentLoaded", () => {
         document.getElementById("youtubeUrl").value = "";
       }
       updateVideoStatus();
+    });
+  });
+  
+  // Seek forward and backward controls
+  document.getElementById("seekForwardBtn").addEventListener("click", () => {
+    chrome.runtime.sendMessage({ type: "SEEK_FORWARD" }, (response) => {
+      if (chrome.runtime.lastError) {
+        console.error("Runtime error:", chrome.runtime.lastError);
+        return;
+      }
+      
+      if (response && !response.success) {
+        alert("Failed to seek forward: " + (response.error || "Unknown error"));
+      }
+    });
+  });
+  
+  document.getElementById("seekBackBtn").addEventListener("click", () => {
+    chrome.runtime.sendMessage({ type: "SEEK_BACKWARD" }, (response) => {
+      if (chrome.runtime.lastError) {
+        console.error("Runtime error:", chrome.runtime.lastError);
+        return;
+      }
+      
+      if (response && !response.success) {
+        alert("Failed to seek backward: " + (response.error || "Unknown error"));
+      }
     });
   });
 
