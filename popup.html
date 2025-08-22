@@ -5,37 +5,17 @@
   <title>Audio Tabs</title>
   <style>
     body { 
-      font-family: sans-serif; 
-      padding: 10px; 
-      width: 350px; 
-    }
-    button { 
-      margin-left: 10px; 
-      padding: 8px 12px;
-      cursor: pointer;
-      border: none;
-      border-radius: 5px;
-      background-color: #007acc;
-      color: white;
-      font-size: 16px;
-      transition: all 0.2s ease;
-    }
-    button:hover:not(:disabled) {
-      background-color: #005fa3;
-      transform: translateY(-1px);
-    }
-    button:disabled {
-      cursor: not-allowed;
-      opacity: 0.6;
-      background-color: #ccc;
-      transform: none;
+      background: radial-gradient(ellipse at center, #2a2a2a 0%, #1a1a1a 100%);
+      font-family: 'Courier New', monospace;
     }
     .background-section {
-      border: 1px solid #ccc;
-      padding: 15px;
-      margin-bottom: 15px;
-      border-radius: 5px;
-      background-color: #f9f9f9;
+      background: linear-gradient(145deg, #4a4a4a, #2e2e2e);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 
+          0 20px 40px rgba(0,0,0,0.6),
+          inset 0 2px 4px rgba(255,255,255,0.1);
+      border: 2px solid #333;
     }
     .input-group {
       display: flex;
@@ -47,38 +27,6 @@
       padding: 5px;
       border: 1px solid #ccc;
       border-radius: 3px;
-    }
-    .control-buttons {
-      display: flex;
-      gap: 10px;
-      margin-top: 10px;
-    }
-    .control-buttons button {
-      flex: 1;
-      min-width: 50px;
-      height: 50px;
-      font-size: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 0;
-    }
-    .seek-buttons {
-      display: flex;
-      gap: 10px;
-      margin-top: 10px;
-      justify-content: center;
-    }
-    .seek-buttons button {
-      flex: 1;
-      height: 40px;
-      font-size: 14px;
-      font-weight: bold;
-      background-color: #ff6b35;
-      margin: 0;
-    }
-    .seek-buttons button:hover:not(:disabled) {
-      background-color: #e55a2b;
     }
     .status {
       margin-top: 10px;
@@ -128,6 +76,7 @@
       100% { transform: rotate(360deg); }
     }
   </style>
+  <link rel="stylesheet" href="styels/button.css">
 </head>
 <body>
   <div class="background-section">
@@ -141,15 +90,15 @@
       <div id="thumbnailDisc" class="thumbnail-disc"></div>
     </div>
     
-    <div class="control-buttons">
-      <button id="playBtn" disabled>▶</button>
-      <button id="pauseBtn" disabled>⏸</button>
-      <button id="stopBtn" disabled>⏹</button>
+    <div class="button-group">
+      <button class="button" id="playBtn">▶</button>
+      <button class="button" id="pauseBtn">⏸</button>
+      <button class="button" id="stopBtn">⏹</button>
+      <button class="button" id="seekBackBtn">⏪</button>
+      <button class="button" id="seekForwardBtn">⏩</button>
     </div>
     
     <div class="seek-buttons">
-      <button id="seekBackBtn" disabled>⏪ 10s</button>
-      <button id="seekForwardBtn" disabled>⏩ 10s</button>
     </div>
     
     <div id="videoStatus" class="status">No video loaded</div>

@@ -243,7 +243,6 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           
         case "PLAYER_READY":
           backgroundVideo.isLoaded = true;
-          console.log('Background video player ready');
           break;
           
         case "PLAYER_STATE_CHANGE":
