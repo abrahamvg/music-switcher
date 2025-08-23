@@ -38,25 +38,27 @@
     }
     .thumbnail-container {
       margin: 15px auto;
-      width: 120px;
-      height: 60px;
+      width: 280px;
+      height: 140px;
       position: relative;
       display: flex;
       align-items: flex-end;
       justify-content: center;
     }
     .thumbnail-disc {
-      width: 120px;
-      height: 60px;
+      width: 280px;
+      height: 140px;
       position: relative;
       overflow: hidden;
       background: radial-gradient(ellipse at center, #2a2a2a 0%, #1a1a1a 100%);
-      border-radius: 120px 120px 0 0;
+      border-radius: 280px 280px 0 0;
+      border: 5px solid #333;
       border-bottom: none;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
     }
     .thumbnail-image {
-      width: 120px;
-      height: 120px;
+      width: 280px;
+      height: 280px;
       border-radius: 50%;
       background-size: cover;
       background-position: center;
@@ -70,12 +72,13 @@
       position: absolute;
       bottom: -3px;
       left: 50%;
-      width: 15px;
+      width: 30px;
       height: 15px;
       background: #4a4a4a;
-      border-radius: 50%;
+      border-radius: 30px 30px 0 0;
       transform: translateX(-50%);
-      border: 3px solid #333;
+      border: 5px solid #131212;
+      border-bottom: none;
       z-index: 10;
     }
     .rotate {
@@ -89,7 +92,7 @@
       100% { transform: rotate(360deg); }
     }
   </style>
-  <link rel="stylesheet" href="styels/button.css">
+  <link rel="stylesheet" href="styles/button.css">
 </head>
 <body>
   <div class="background-section">
@@ -106,11 +109,11 @@
     </div>
     
     <div class="button-group">
-      <button class="button" id="playBtn">▶</button>
-      <button class="button" id="pauseBtn">⏸</button>
-      <button class="button" id="stopBtn">⏹</button>
-      <button class="button" id="seekBackBtn">⏪</button>
-      <button class="button" id="seekForwardBtn">⏩</button>
+      <button class="button" id="playBtn" disabled>▶</button>
+      <button class="button" id="pauseBtn" disabled>⏸</button>
+      <button class="button" id="stopBtn" disabled>⏹</button>
+      <button class="button" id="seekBackBtn" disabled><img src="assets/skip-backward.svg" width="15" height="15"/></button>
+      <button class="button" id="seekForwardBtn" disabled><img src="assets/skip-forward.svg" width="15" height="15"/></button>
     </div>
     
     <div class="seek-buttons">
@@ -121,6 +124,6 @@
   
   <h3>Audio Playing Tabs</h3>
   <ul id="tabsList"></ul>
-  <script src="popup.js"></script>
+  <script src="popup.js"></script>https://www.youtube.com/watch?v=lTRiuFIWV54
 </body>
 </html>

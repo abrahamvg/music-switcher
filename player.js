@@ -4,7 +4,7 @@ let currentVideoId = null;
 let shouldLoop = true;
 let iframe;
 let playerReady = false;
-let currentTime = 0; // Variable to store current time (needed for seeking)
+let currentTime = 0; 
 
 function createPlayer(videoId) {
     if (iframe) {
@@ -17,10 +17,6 @@ function createPlayer(videoId) {
     // Create YouTube iframe directly with enablejsapi for postMessage communication
     iframe = document.createElement('iframe');
     iframe.id = 'youtube-player';
-    iframe.width = '100%';
-    iframe.height = '100%';
-    iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture';
-    iframe.allowFullscreen = true;
     
     // Set to priority loading and reduce buffering to improve responsiveness
     iframe.loading = 'eager';
@@ -31,13 +27,14 @@ function createPlayer(videoId) {
     const playerContainer = document.getElementById('player');
     playerContainer.innerHTML = '';
     playerContainer.appendChild(iframe);
-    
-    // Preload the iframe immediately
-    iframe.style.pointerEvents = 'none'; // Disable interactions to prevent issues
-    
+
     // Listen for iframe load
     iframe.onload = () => {
         playerReady = true;
+        
+        // Register for periodic time updates from YouTube iframe
+        iframe.contentWindow.postMessage('{"event":"listening","id":"' + iframe.id + '"}', '*');
+        iframe.contentWindow.postMessage('{"event":"command","func":"addEventListener","args":["onStateChange"]}', '*');
         chrome.runtime.sendMessage({
             type: 'PLAYER_READY',
             videoId: currentVideoId
@@ -105,12 +102,12 @@ function seekForward() {
         iframe.contentWindow.postMessage('{"event":"command","func":"getCurrentTime","args":""}', '*');
         
         // Seek 10 seconds forward from the stored current time
-        const newTime = Math.max(0, currentTime + 10);
-        console.log(`Seeking forward from ${currentTime}s to ${newTime}s`);
-        iframe.contentWindow.postMessage(`{"event":"command","func":"seekTo","args":[${newTime}, true]}`, '*');
-        
-        // Update our local current time immediately for responsiveness
-        currentTime = newTime;
+            const newTime = Math.max(0, currentTime + 10);
+            console.log(`Seeking forward from ${currentTime}s to ${newTime}s`);
+            iframe.contentWindow.postMessage(`{"event":"command","func":"seekTo","args":[${newTime}, true]}`, '*');
+            
+            // Update our local current time immediately for responsiveness
+            currentTime = newTime;
     } else {
         console.error('Cannot seek forward: iframe or playerReady not available', { iframe: !!iframe, playerReady });
     }
@@ -124,12 +121,12 @@ function seekBackward() {
         iframe.contentWindow.postMessage('{"event":"command","func":"getCurrentTime","args":""}', '*');
 
         // Seek 10 seconds backward, but not below 0
-        const newTime = Math.max(0, currentTime - 10);
-        console.log(`Seeking backward from ${currentTime}s to ${newTime}s`);
-        iframe.contentWindow.postMessage(`{"event":"command","func":"seekTo","args":[${newTime}, true]}`, '*');
-        
-        // Update our local current time immediately for responsiveness
-        currentTime = newTime;
+            const newTime = Math.max(0, currentTime - 10);
+            console.log(`Seeking backward from ${currentTime}s to ${newTime}s`);
+            iframe.contentWindow.postMessage(`{"event":"command","func":"seekTo","args":[${newTime}, true]}`, '*');
+            
+            // Update our local current time immediately for responsiveness
+            currentTime = newTime;
     } else {
         console.error('Cannot seek backward: iframe or playerReady not available', { iframe: !!iframe, playerReady });
     }
@@ -176,7 +173,8 @@ window.addEventListener('message', (event) => {
             });
         }
     } catch (e) {
-        // Ignore parsing errors
+        // Log parsing errors for debugging
+        console.log('Error parsing YouTube message:', e, event.data);
     }
 });
 
