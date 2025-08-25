@@ -7,58 +7,202 @@
     body { 
       background: radial-gradient(ellipse at center, #2a2a2a 0%, #1a1a1a 100%);
       font-family: 'Courier New', monospace;
+      margin: 0;
+      padding: 10px;
+      min-width: 320px;
     }
-    .background-section {
+
+    /* Container for the cassette player */
+    .player-container {
+      position: relative;
+      margin-bottom: 20px;
+    }
+
+    /* Single Layer: Cassette Case */
+    .cassette-case {
+      position: relative;
       background: linear-gradient(145deg, #4a4a4a, #2e2e2e);
-      border-radius: 20px;
-      padding: 30px;
+      border-radius: 15px;
+      padding: 20px;
       box-shadow: 
-          0 20px 40px rgba(0,0,0,0.6),
-          inset 0 2px 4px rgba(255,255,255,0.1);
-      border: 2px solid #333;
+        0 20px 40px rgba(0,0,0,0.6),
+        inset 0 2px 4px rgba(255,255,255,0.1);
+      border: 3px solid #333;
     }
-    .input-group {
+
+    /* Top Section */
+    .cassette-top {
+      text-align: center;
+      margin-bottom: 15px;
+      padding: 10px;
+      background: linear-gradient(145deg, #3a3a3a, #1e1e1e);
+      border-radius: 10px;
+      border: 1px solid #555;
+    }
+
+    .cassette-title {
+      margin: 0 0 10px 0;
+      color: #e0e0e0;
+      font-size: 14px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.8);
+    }
+
+    .input-section {
       display: flex;
-      margin-bottom: 10px;
-      gap: 5px;
+      gap: 8px;
+      align-items: center;
     }
-    #youtubeUrl {
+
+    .cassette-input {
       flex: 1;
-      padding: 5px;
-      border: 1px solid #ccc;
-      border-radius: 3px;
+      padding: 8px 12px;
+      background: linear-gradient(145deg, #1a1a1a, #0a0a0a);
+      border: 2px inset #333;
+      border-radius: 5px;
+      color: #00ff00;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      outline: none;
     }
-    .status {
-      margin-top: 10px;
-      font-style: italic;
+
+    .cassette-input::placeholder {
       color: #666;
     }
-    h3 {
-      margin-top: 0;
+
+    .cassette-load-btn {
+      padding: 8px 15px;
+      background: linear-gradient(145deg, #555, #333);
+      border: 1px solid #666;
+      border-radius: 5px;
+      color: #fff;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
     }
-    .thumbnail-container {
-      margin: 15px auto;
-      width: 280px;
-      height: 140px;
+
+    .cassette-load-btn:hover {
+      background: linear-gradient(145deg, #666, #444);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+
+    /* Middle Section */
+    .cassette-middle {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 20px 0;
+    }
+
+    .disc-window {
+      width: 200px;
+      height: 100px;
+      background: linear-gradient(145deg, #1a1a1a, #0a0a0a);
+      border-radius: 200px 200px 0 0;
+      border: 4px solid #222;
+      border-bottom: none;
+      box-shadow: 
+        inset 0 0 20px rgba(0,0,0,0.8),
+        inset 0 5px 15px rgba(0,0,0,0.6),
+        0 5px 15px rgba(0,0,0,0.5);
+      margin-bottom: 10px;
+      overflow: hidden;
       position: relative;
       display: flex;
       align-items: flex-end;
       justify-content: center;
     }
+
+    /* Disc positioned inside the window with depth */
+    .thumbnail-container {
+      position: relative;
+      width: 180px;
+      height: 90px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .status-display {
+      width: 100%;
+      text-align: center;
+    }
+
+    .status-indicator {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 5px 10px;
+      background: linear-gradient(145deg, #2a2a2a, #1a1a1a);
+      border-radius: 15px;
+      border: 1px solid #333;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #666;
+      transition: all 0.3s;
+    }
+
+    .status-dot.playing {
+      background: #00ff00;
+      box-shadow: 0 0 10px #00ff00;
+      animation: pulse 2s infinite;
+    }
+
+    .status-text {
+      font-size: 11px;
+      color: #ccc;
+      font-family: 'Courier New', monospace;
+      transition: color 0.3s;
+    }
+
+    .status-text.playing {
+      color: #00ff00;
+      text-shadow: 0 0 5px #00ff00;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* Bottom Section */
+    .cassette-bottom {
+      display: flex;
+      justify-content: center;
+      padding: 15px;
+      background: linear-gradient(145deg, #3a3a3a, #1e1e1e);
+      border-radius: 10px;
+      border: 1px solid #555;
+    }
+
     .thumbnail-disc {
-      width: 280px;
-      height: 140px;
+      width: 160px;
+      height: 80px;
       position: relative;
       overflow: hidden;
       background: radial-gradient(ellipse at center, #2a2a2a 0%, #1a1a1a 100%);
-      border-radius: 280px 280px 0 0;
-      border: 5px solid #333;
+      border-radius: 160px 160px 0 0;
+      border: 2px solid #444;
       border-bottom: none;
-      box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+      box-shadow: 
+        0 0 15px rgba(0, 0, 0, 0.8),
+        inset 0 2px 10px rgba(0,0,0,0.6),
+        inset 0 -2px 5px rgba(255,255,255,0.1);
+      transform: translateY(-5px); /* Gives depth effect */
     }
+
     .thumbnail-image {
-      width: 280px;
-      height: 280px;
+      width: 160px;
+      height: 160px;
       border-radius: 50%;
       background-size: cover;
       background-position: center;
@@ -66,64 +210,126 @@
       top: 0;
       left: 0;
       transform-origin: center center;
+      box-shadow: 
+        0 0 10px rgba(0,0,0,0.5),
+        inset 0 0 20px rgba(0,0,0,0.3);
     }
+
     .thumbnail-disc::after {
       content: '';
       position: absolute;
-      bottom: -3px;
+      bottom: -1px;
       left: 50%;
-      width: 30px;
-      height: 15px;
-      background: #4a4a4a;
-      border-radius: 30px 30px 0 0;
+      width: 16px;
+      height: 8px;
+      background: linear-gradient(145deg, #555, #333);
+      border-radius: 16px 16px 0 0;
       transform: translateX(-50%);
-      border: 5px solid #131212;
+      border: 2px solid #222;
       border-bottom: none;
       z-index: 10;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.4);
     }
+
     .rotate {
       animation: spin 10s linear infinite;
     }
+
     .paused {
       animation-play-state: paused;
     }
+
     @keyframes spin {
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
+    }
+
+    /* Audio Tabs Section */
+    h3 {
+      margin-top: 20px;
+      color: #e0e0e0;
+      text-align: center;
+      font-size: 16px;
+    }
+
+    #tabsList {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0;
+    }
+
+    #tabsList li {
+      background: linear-gradient(145deg, #3a3a3a, #2a2a2a);
+      margin: 5px 0;
+      padding: 10px;
+      border-radius: 5px;
+      border: 1px solid #555;
+      color: #ccc;
+      font-size: 12px;
+    }
+
+    #tabsList button {
+      margin-left: 10px;
+      padding: 5px 10px;
+      background: linear-gradient(145deg, #555, #333);
+      border: 1px solid #666;
+      border-radius: 3px;
+      color: #fff;
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    #tabsList button:hover {
+      background: linear-gradient(145deg, #666, #444);
     }
   </style>
   <link rel="stylesheet" href="styles/button.css">
 </head>
 <body>
-  <div class="background-section">
-    <h3>Background Video Player</h3>
-    <div class="input-group">
-      <input type="text" id="youtubeUrl" placeholder="Enter YouTube URL..." />
-      <button id="loadVideoBtn">Load</button>
-    </div>
-    
-    <div class="thumbnail-container">
-      <div id="thumbnailDisc" class="thumbnail-disc">
-        <div id="thumbnailImage" class="thumbnail-image"></div>
+  <div class="player-container">
+    <!-- Single Layer: Cassette Case with integrated disc -->
+    <div class="cassette-case">
+      <!-- Top Section: Video Input -->
+      <div class="cassette-top">
+        <h3 class="cassette-title">MUSIC TRACKER</h3>
+        <div class="input-section">
+          <input type="text" id="youtubeUrl" placeholder="Enter YouTube URL..." class="cassette-input" />
+          <button id="loadVideoBtn" class="cassette-load-btn">LOAD</button>
+        </div>
+      </div>
+      
+      <!-- Middle Section: Disc Window with embedded disc -->
+      <div class="cassette-middle">
+        <div class="disc-window">
+          <div class="thumbnail-container">
+            <div id="thumbnailDisc" class="thumbnail-disc">
+              <div id="thumbnailImage" class="thumbnail-image"></div>
+            </div>
+          </div>
+        </div>
+        <div class="status-display">
+          <div class="status-indicator">
+            <span id="statusDot" class="status-dot"></span>
+            <span id="videoStatus" class="status-text">NO VIDEO LOADED</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Bottom Section: Controls -->
+      <div class="cassette-bottom">
+        <div class="button-group">
+          <button class="button" id="playBtn" disabled>▶</button>
+          <button class="button" id="pauseBtn" disabled>⏸</button>
+          <button class="button" id="stopBtn" disabled>⏹</button>
+          <button class="button" id="seekBackBtn" disabled><img src="assets/skip-backward.svg" width="15" height="15"/></button>
+          <button class="button" id="seekForwardBtn" disabled><img src="assets/skip-forward.svg" width="15" height="15"/></button>
+        </div>
       </div>
     </div>
-    
-    <div class="button-group">
-      <button class="button" id="playBtn" disabled>▶</button>
-      <button class="button" id="pauseBtn" disabled>⏸</button>
-      <button class="button" id="stopBtn" disabled>⏹</button>
-      <button class="button" id="seekBackBtn" disabled><img src="assets/skip-backward.svg" width="15" height="15"/></button>
-      <button class="button" id="seekForwardBtn" disabled><img src="assets/skip-forward.svg" width="15" height="15"/></button>
-    </div>
-    
-    <div class="seek-buttons">
-    </div>
-    
-    <div id="videoStatus" class="status">No video loaded</div>
   </div>
   
   <h3>Audio Playing Tabs</h3>
   <ul id="tabsList"></ul>
-  <script src="popup.js"></script>https://www.youtube.com/watch?v=lTRiuFIWV54
+  <script src="popup.js"></script>
 </body>
 </html>

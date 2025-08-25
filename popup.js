@@ -49,6 +49,7 @@ function fetchAudioTabs() {
 function updateVideoStatus() {
   chrome.runtime.sendMessage({ type: "GET_VIDEO_STATUS" }, (response) => {
     const statusElement = document.getElementById("videoStatus");
+    const statusDot = document.getElementById("statusDot");
     const thumbnailImage = document.getElementById("thumbnailImage");
     const playBtn = document.getElementById("playBtn");
     const pauseBtn = document.getElementById("pauseBtn");
@@ -59,14 +60,18 @@ function updateVideoStatus() {
     // Check for chrome.runtime.lastError
     if (chrome.runtime.lastError) {
       console.error("Runtime error:", chrome.runtime.lastError);
-      statusElement.textContent = "Error connecting to background";
+      statusElement.textContent = "ERROR CONNECTING";
+      statusElement.classList.remove("playing");
+      statusDot.classList.remove("playing");
       return;
     }
 
     // Check if response is valid
     if (!response) {
       console.error("No response received");
-      statusElement.textContent = "No response from background";
+      statusElement.textContent = "NO RESPONSE";
+      statusElement.classList.remove("playing");
+      statusDot.classList.remove("playing");
       return;
     }
 
@@ -98,7 +103,17 @@ function updateVideoStatus() {
 
     // Update status based on response
     if (response.loaded) {
-      statusElement.textContent = `${response.state} - ${response.title || "Unknown video"}`;
+      const title = response.title || "UNKNOWN VIDEO";
+      statusElement.textContent = `${response.state.toUpperCase()} - ${title.substring(0, 30)}${title.length > 30 ? '...' : ''}`;
+
+      // Update status styling based on playing state
+      if (response.playing) {
+        statusElement.classList.add("playing");
+        statusDot.classList.add("playing");
+      } else {
+        statusElement.classList.remove("playing");
+        statusDot.classList.remove("playing");
+      }
 
       // Set thumbnail image
       if (response.videoId) {
@@ -117,7 +132,9 @@ function updateVideoStatus() {
         }
       }
     } else {
-      statusElement.textContent = "No video loaded";
+      statusElement.textContent = "NO VIDEO LOADED";
+      statusElement.classList.remove("playing");
+      statusDot.classList.remove("playing");
       thumbnailImage.style.backgroundImage = "none";
       thumbnailImage.classList.remove("rotate");
       thumbnailImage.classList.remove("paused");
@@ -276,9 +293,15 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Refresh tabs list and video status periodically
-  setInterval(() => {
-    fetchAudioTabs();
-    updateVideoStatus();
-  }, 1000);
+  // Listen for background script notifications about tab changes
+  // This replaces constant polling with event-driven updates
+  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message.type === "TABS_UPDATED") {
+      // Refresh the tabs list when background notifies us of changes
+      refreshList(message.tabs);
+    } else if (message.type === "VIDEO_STATUS_UPDATED") {
+      // Update video status when background notifies us of changes
+      updateVideoStatus();
+    }
+  });
 });

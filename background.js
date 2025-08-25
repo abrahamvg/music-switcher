@@ -43,6 +43,20 @@ async function ensureBackgroundVideoOffscreen() {
   }
 }
 
+// Notify popup about tab changes
+async function notifyPopupTabsUpdated() {
+  try {
+    // Send message to popup if it's open
+    await chrome.runtime.sendMessage({
+      type: "TABS_UPDATED",
+      tabs: Object.values(playingTabs)
+    });
+  } catch (error) {
+    // Popup might not be open, that's fine
+    console.log('Popup not available for notification');
+  }
+}
+
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (typeof changeInfo.audible !== "undefined") {
     if (changeInfo.audible) {
@@ -53,6 +67,9 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
         url: tab.url
       };
       
+      // Notify popup about the change
+      notifyPopupTabsUpdated();
+      
       // Pause background video if it's playing
       if (backgroundVideo.isPlaying && !backgroundVideo.isPaused) {
         pauseBackgroundVideo();
@@ -61,6 +78,9 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     } else {
       // Tab stopped playing audio
       delete playingTabs[tabId];
+      
+      // Notify popup about the change
+      notifyPopupTabsUpdated();
       
       // Resume background video if no other tabs are playing and it was playing before
       if (Object.keys(playingTabs).length === 0 && backgroundVideo.wasPlayingBeforePause) {
@@ -74,8 +94,24 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
 
 // Remove closed tabs from our list
 chrome.tabs.onRemoved.addListener(tabId => {
-  delete playingTabs[tabId];
+  if (playingTabs[tabId]) {
+    delete playingTabs[tabId];
+    // Notify popup about the change
+    notifyPopupTabsUpdated();
+  }
 });
+
+// Notify popup about video status changes
+async function notifyPopupVideoStatusUpdated() {
+  try {
+    await chrome.runtime.sendMessage({
+      type: "VIDEO_STATUS_UPDATED"
+    });
+  } catch (error) {
+    // Popup might not be open, that's fine
+    console.log('Popup not available for video status notification');
+  }
+}
 
 async function pauseBackgroundVideo() {
   if (backgroundVideo.isLoaded && backgroundVideo.isPlaying) {
@@ -156,6 +192,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             backgroundVideo.isPaused = false;
             backgroundVideo.title = `YouTube Video ${request.videoId}`;
             
+            notifyPopupVideoStatusUpdated();
             sendResponse({ success: true });
           } catch (error) {
             console.error('Error loading video after retry:', retryError);
@@ -166,9 +203,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         case "PLAY_VIDEO":
           if (backgroundVideo.isLoaded) {
             try {
-              await chrome.runtime.sendMessage({ type: 'PLAY_VIDEO' });
               backgroundVideo.isPlaying = true;
               backgroundVideo.isPaused = false;
+              notifyPopupVideoStatusUpdated();
               sendResponse({ success: true });
             } catch (error) {
               sendResponse({ success: false, error: error.message });
@@ -182,10 +219,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         case "PAUSE_VIDEO":
           if (backgroundVideo.isLoaded) {
             try {
-              await chrome.runtime.sendMessage({ type: 'PAUSE_VIDEO' });
               backgroundVideo.isPlaying = false;
               backgroundVideo.isPaused = true;
               backgroundVideo.wasPlayingBeforePause = false; // Manual pause
+              notifyPopupVideoStatusUpdated();
               sendResponse({ success: true });
             } catch (error) {
               sendResponse({ success: false, error: error.message });
@@ -206,6 +243,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             backgroundVideo.title = null;
             backgroundVideo.url = null;
             backgroundVideo.wasPlayingBeforePause = false;
+            notifyPopupVideoStatusUpdated();  
             sendResponse({ success: true });
           } catch (error) {
             sendResponse({ success: false, error: error.message });
@@ -248,6 +286,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         case "PLAYER_STATE_CHANGE":
           backgroundVideo.isPlaying = request.isPlaying;
           console.log('Player state changed:', request.state, 'isPlaying:', request.isPlaying);
+          notifyPopupVideoStatusUpdated();
           break;
           
         case "PLAYER_PAGE_LOADED":
