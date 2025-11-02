@@ -50,7 +50,6 @@ function updateVideoStatus() {
   chrome.runtime.sendMessage({ type: "GET_VIDEO_STATUS" }, (response) => {
     const statusElement = document.getElementById("videoStatus");
     const statusDot = document.getElementById("statusDot");
-    const thumbnailImage = document.getElementById("thumbnailImage");
     const playBtn = document.getElementById("playBtn");
     const pauseBtn = document.getElementById("pauseBtn");
     const stopBtn = document.getElementById("stopBtn");
@@ -114,30 +113,10 @@ function updateVideoStatus() {
         statusElement.classList.remove("playing");
         statusDot.classList.remove("playing");
       }
-
-      // Set thumbnail image
-      if (response.videoId) {
-        thumbnailImage.style.backgroundImage = `url(https://img.youtube.com/vi/${response.videoId}/0.jpg)`;
-
-        // Always add rotation class when video is loaded, but control play state
-        if (!thumbnailImage.classList.contains("rotate")) {
-          thumbnailImage.classList.add("rotate");
-        }
-        
-        // Control animation play state based on playing status
-        if (response.playing) {
-          thumbnailImage.classList.remove("paused");
-        } else {
-          thumbnailImage.classList.add("paused");
-        }
-      }
     } else {
       statusElement.textContent = "NO VIDEO LOADED";
       statusElement.classList.remove("playing");
       statusDot.classList.remove("playing");
-      thumbnailImage.style.backgroundImage = "none";
-      thumbnailImage.classList.remove("rotate");
-      thumbnailImage.classList.remove("paused");
     }
   });
 }

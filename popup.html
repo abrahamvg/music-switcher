@@ -98,35 +98,6 @@
       margin: 20px 0;
     }
 
-    .disc-window {
-      width: 200px;
-      height: 100px;
-      background: linear-gradient(145deg, #1a1a1a, #0a0a0a);
-      border-radius: 200px 200px 0 0;
-      border: 4px solid #222;
-      border-bottom: none;
-      box-shadow: 
-        inset 0 0 20px rgba(0,0,0,0.8),
-        inset 0 5px 15px rgba(0,0,0,0.6),
-        0 5px 15px rgba(0,0,0,0.5);
-      margin-bottom: 10px;
-      overflow: hidden;
-      position: relative;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-    }
-
-    /* Disc positioned inside the window with depth */
-    .thumbnail-container {
-      position: relative;
-      width: 180px;
-      height: 90px;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-    }
-
     .status-display {
       width: 100%;
       text-align: center;
@@ -184,66 +155,6 @@
       border: 1px solid #555;
     }
 
-    .thumbnail-disc {
-      width: 160px;
-      height: 80px;
-      position: relative;
-      overflow: hidden;
-      background: radial-gradient(ellipse at center, #2a2a2a 0%, #1a1a1a 100%);
-      border-radius: 160px 160px 0 0;
-      border: 2px solid #444;
-      border-bottom: none;
-      box-shadow: 
-        0 0 15px rgba(0, 0, 0, 0.8),
-        inset 0 2px 10px rgba(0,0,0,0.6),
-        inset 0 -2px 5px rgba(255,255,255,0.1);
-      transform: translateY(-5px); /* Gives depth effect */
-    }
-
-    .thumbnail-image {
-      width: 160px;
-      height: 160px;
-      border-radius: 50%;
-      background-size: cover;
-      background-position: center;
-      position: absolute;
-      top: 0;
-      left: 0;
-      transform-origin: center center;
-      box-shadow: 
-        0 0 10px rgba(0,0,0,0.5),
-        inset 0 0 20px rgba(0,0,0,0.3);
-    }
-
-    .thumbnail-disc::after {
-      content: '';
-      position: absolute;
-      bottom: -1px;
-      left: 50%;
-      width: 16px;
-      height: 8px;
-      background: linear-gradient(145deg, #555, #333);
-      border-radius: 16px 16px 0 0;
-      transform: translateX(-50%);
-      border: 2px solid #222;
-      border-bottom: none;
-      z-index: 10;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.4);
-    }
-
-    .rotate {
-      animation: spin 10s linear infinite;
-    }
-
-    .paused {
-      animation-play-state: paused;
-    }
-
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-
     /* Audio Tabs Section */
     h3 {
       margin-top: 20px;
@@ -291,22 +202,14 @@
     <div class="cassette-case">
       <!-- Top Section: Video Input -->
       <div class="cassette-top">
-        <h3 class="cassette-title">MUSIC TRACKER</h3>
         <div class="input-section">
           <input type="text" id="youtubeUrl" placeholder="Enter YouTube URL..." class="cassette-input" />
           <button id="loadVideoBtn" class="cassette-load-btn">LOAD</button>
         </div>
       </div>
       
-      <!-- Middle Section: Disc Window with embedded disc -->
+      <!-- Middle Section: Status Display -->
       <div class="cassette-middle">
-        <div class="disc-window">
-          <div class="thumbnail-container">
-            <div id="thumbnailDisc" class="thumbnail-disc">
-              <div id="thumbnailImage" class="thumbnail-image"></div>
-            </div>
-          </div>
-        </div>
         <div class="status-display">
           <div class="status-indicator">
             <span id="statusDot" class="status-dot"></span>
